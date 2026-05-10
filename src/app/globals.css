@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+  --sidebar-width: 260px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+  .prose-spec {
+    @apply text-slate-700 leading-relaxed;
+  }
+
+  .prose-spec h1 { @apply text-2xl font-bold text-slate-900 mt-6 mb-3; }
+  .prose-spec h2 { @apply text-xl font-semibold text-slate-800 mt-5 mb-2; }
+  .prose-spec h3 { @apply text-lg font-semibold text-slate-700 mt-4 mb-2; }
+  .prose-spec p  { @apply my-2; }
+  .prose-spec ul { @apply list-disc list-inside my-2 space-y-1; }
+  .prose-spec ol { @apply list-decimal list-inside my-2 space-y-1; }
+  .prose-spec li { @apply text-slate-700; }
+  .prose-spec code { @apply bg-slate-100 text-slate-800 px-1 py-0.5 rounded text-sm font-mono; }
+  .prose-spec pre { @apply bg-slate-100 p-4 rounded-lg overflow-x-auto my-3; }
+  .prose-spec pre code { @apply bg-transparent p-0; }
+  .prose-spec blockquote { @apply border-l-4 border-slate-300 pl-4 italic text-slate-600 my-3; }
+  .prose-spec hr { @apply border-slate-200 my-4; }
+  .prose-spec table { @apply w-full border-collapse my-3; }
+  .prose-spec th { @apply border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-sm font-semibold; }
+  .prose-spec td { @apply border border-slate-200 px-3 py-1.5 text-sm; }
+  .prose-spec strong { @apply font-semibold text-slate-900; }
+}

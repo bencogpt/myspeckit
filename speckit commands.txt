@@ -1,0 +1,128 @@
+The four spec-kit commands map cleanly to what's in the platform:
+                                                                                                                                                                      
+  ┌──────────────────┬────────────────────────────────────────────────────┐
+  │ spec-kit command │                     Mapped to                      │                                                                                           
+  ├──────────────────┼────────────────────────────────────────────────────┤                                                                                           
+  │ speckit.specify  │ PRD, Change Request, Spike Scope                   │
+  ├──────────────────┼────────────────────────────────────────────────────┤                                                                                           
+  │ speckit.analyze  │ Requirements Analysis, Impact Analysis, Root Cause │
+  ├──────────────────┼────────────────────────────────────────────────────┤                                                                                           
+  │ speckit.plan     │ Architecture, Implementation Spec, Fix Spec        │
+  ├──────────────────┼────────────────────────────────────────────────────┤                                                                                           
+  │ speckit.tasks    │ Dev Tasks                                          │
+  └──────────────────┴────────────────────────────────────────────────────┘
+
+
+
+                                                                                        
+    ┌─────────────────────────────────────────────────────────────────────────┐            
+    │                        BROWSER (Next.js Client)                         │            
+    │                                                                         │            
+    │  ┌──────────┐  ┌─────────────────────────────────────────────────────┐  │            
+    │  │          │  │                    Pages                             │  │           
+    │  │ Sidebar  │  │  /            → My Queue (cross-project)            │  │            
+    │  │          │  │  /projects    → Project list                        │  │            
+    │  │ Role     │  │  /projects/[id]         → Project dashboard         │  │            
+    │  │ switcher │  │  /projects/[id]/items/new        → Item creator     │  │            
+    │  │ (local-  │  │  /projects/[id]/items/[itemId]   → Spec workflow    │  │            
+    │  │ Storage) │  │                                                      │  │           
+    │  │          │  │  Components                                          │  │           
+    │  │          │  │  WorkflowStepper → StepEditor → ApprovalGate        │  │            
+    │  │          │  │  HandoffTimeline                                     │  │           
+    │  └──────────┘  └─────────────────────────────────────────────────────┘  │            
+    └────────────────────────────┬────────────────────────────────────────────┘                                                               
+                                 │ HTTP (fetch)                                            
+    ┌────────────────────────────▼────────────────────────────────────────────┐                                                               
+    │                    Next.js API Routes (Server)                          │    
+    │  GET/POST   /api/projects                                               │            
+    │  GET/PATCH  /api/projects/[id]                                          │            
+    │  POST       /api/projects/[id]/constitution      ─────────────► Claude  │            
+    │  GET/POST   /api/projects/[id]/items                                    │            
+    │  GET/PATCH  /api/projects/[id]/items/[itemId]    ──────────────► Repo   │            
+    │  POST       /api/projects/[id]/items/[itemId]/generate ────────► Claude │            
+    │             │                                    ──────────────► Repo   │            
+    │  POST       /api/projects/[id]/items/[itemId]/submit   ────────► Teams  │            
+    │  POST       /api/projects/[id]/items/[itemId]/approve  ────────► Teams  │            
+    │             │  (on approved)                     ──────────────► Repo   │            
+    │             │                                    ──────────► Confluence │            
+    │  GET        /api/queue                                                  │            
+    │  GET/POST   /api/settings                                               │            
+    │                                                                         │                                                               
+    │  ┌──────────────────────────────────────────────────────────────────┐   │            
+    │  │                        Core Libraries                            │   │                                                              
+    │  │                                                                  │   │           
+    │  │  workflow.ts   StepDefinition[]  state machine  actor queues     │   │                                                                                       
+    │  │  types.ts      Project  WorkItem  StepState  HandoffEvent        │   │      
+    │  │  storage.ts    read/write JSON + .md mirrors                     │   │            
+    │  │  claude.ts     ALL_PROMPTS → generateStepContent()               │   │            
+    │  │  repo.ts       syncStepToRepo()  commitApprovedStep()            │   │            
+    │  │  notifications.ts  sendTeamsNotification()                       │   │            
+    │  │  confluence.ts     syncStepToConfluence()                        │   │            
+    │  └──────────────────────────────────────────────────────────────────┘   │            
+    └──────────────┬──────────────────────────────────────────────────────────┘            
+                   │                                                                       
+                   ▼                                                                       
+    ┌──────────────────────────────────────────────────────────────────────────┐           
+    │                           Local Filesystem                                │          
+    │                                                                           │          
+    │  data/                                                                    │                                                             
+    │  ├── settings.json                                                        │          
+    │  └── projects/                                                            │                                                             
+    │      └── {projectId}/                                                     │          
+    │          ├── project.json          ← Project + actors + constitution      │                                                                                     
+    │          └── items/                                                       │               
+    │              └── {itemId}/                                                │          
+    │                  ├── item.json     ← WorkItem + steps + handoffs          │          
+    │                  ├── prd.md        ┐                                      │          
+    │                  ├── analysis.md   │  spec-kit compatible markdown        │          
+    │                  ├── architecture.md  mirrors (auto-written on save)      │          
+    │                  └── dev_tasks.md  ┘                                      │          
+    │                                                                           │          
+    │  {repoPath}/                       ← your code repo (configured/project)  │           
+    │  └── .speckit/                                                            │          
+    │      └── {item-slug}/                                                     │                                                             
+    │          ├── prd.md               ┐  written on generate/edit             │           
+    │          ├── architecture.md      │  git committed on step approval       │                                                             
+    │          └── dev_tasks.md         ┘  ← Claude Code reads these            │           
+    └──────────────────────────────────────────────────────────────────────────-┘                        
+
+
+    ┌──────────────┐   ┌──────────────┐   ┌──────────────┐  ┌──────────────┐                                 
+    │  Claude API  │   │ MS Teams     │   │  Confluence  │  |    Gitlab    |               
+    │  (Anthropic) │   │ (Webhook)    │   │  (REST v1)   │  |              |                
+    │              │   │              │   │              │  |              |               
+    │  claude-     │   │ MessageCard  │   │ creates/     │  |  on every    |               
+    │  sonnet-4-6  │   │ on every     │   │ updates page │  |  approved    |                
+    │              │   │ handoff      │   │ per step     │  |              |                
+    └──────────────┘   └──────────────┘   └──────────────┘  └──────────────┘               
+                                                                      
+
+
+
+
+
+
+
+
+
+
+    ┌────────────────────┬───────────────────┬────────────────────────────────────────────┐
+    │        From        │        To         │                What crosses                │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ Browser → API      │ fetch()           │ JSON — stepId, role, action, comment       │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ API → Claude       │ @anthropic-ai/sdk │ Prompt with item context → markdown string │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ API → Storage      │ storage.ts        │ Project / WorkItem objects                 │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ Storage → Disk     │ fs.writeFileSync  │ item.json + per-step .md files             │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ API → Repo         │ repo.ts           │ Copy .md + git commit via execSync         │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ API → Teams        │ fetch()           │ MessageCard JSON to webhook URL            │
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ API → Confluence   │ fetch()           │ Confluence Storage Format HTML             │                                                   
+    ├────────────────────┼───────────────────┼────────────────────────────────────────────┤
+    │ Repo → Claude Code │ filesystem        │ .speckit/*.md — the hand-off point         │                                                   
+    └────────────────────┴───────────────────┴────────────────────────────────────────────┘
+

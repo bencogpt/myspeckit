@@ -1,0 +1,10 @@
+| Command | Purpose |
+|---|---|
+| `/speckit.constitution` | Establishes the non-negotiable rules and core principles for the project. Other commands refer back to this file to stay aligned. |
+| `/speckit.specify` | Describe what you want to build — focused on the *what* and *why*, not the tech stack. |
+| `/speckit.clarify` | Interactively resolve ambiguities in your specification, and add specific details you want included. |
+| `/speckit.analyze` | Cross-artifact quality check — completeness, conflicts, ambiguity, testability. Outputs a structured analysis report with severity ratings. |
+| `/speckit.plan` | Generate implementation plans with technical details — you can specify tech stack, database, frontend framework, APIs, etc. |
+| `/speckit.tasks` | Create an actionable task list from your implementation plan. |
+| `/speckit.implement` | Execute all tasks and build the feature according to the plan. |
+
